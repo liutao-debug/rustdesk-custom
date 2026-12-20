@@ -1053,6 +1053,14 @@ jobs:
           mv apple-codesign-0.22.0-macos-universal/rcodesign /usr/local/bin
           popd
 
+      - name: Install LLVM and Clang
+        # Intel runner: GitHub-hosted LLVM tarball instead of brew (brew hangs on macos-26-intel).
+        # 15.0.6 has no darwin-x64 prebuilt; 15.0.7 is the closest available.
+        if: ${{ matrix.job.arch == 'x86_64' }}
+        uses: KyleMayes/install-llvm-action@ebc0426251bc40c7cd31162802432c68818ab8f0 # v2.0.9
+        with:
+          version: "15.0.7"
+
       - name: Install build runtime
         env:
           HOMEBREW_NO_AUTO_UPDATE: "1"
@@ -1060,6 +1068,15 @@ jobs:
           HOMEBREW_NO_ANALYTICS: "1"
           HOMEBREW_NO_ENV_HINTS: "1"
         run: |
+          if [ "${{ matrix.job.arch }}" = "x86_64" ]; then
+            # No brew on the intel runner; fetch create-dmg directly from GitHub.
+            curl -fsSL -o /tmp/create-dmg.tar.gz https://github.com/create-dmg/create-dmg/archive/refs/tags/v1.2.3.tar.gz
+            tar -xzf /tmp/create-dmg.tar.gz -C /tmp
+            sudo cp /tmp/create-dmg-1.2.3/create-dmg /usr/local/bin/create-dmg
+            sudo chmod +x /usr/local/bin/create-dmg
+            create-dmg --version || true
+            exit 0
+          fi
           brew --version
           for i in 1 2 3; do
             if brew install llvm create-dmg; then break; fi
