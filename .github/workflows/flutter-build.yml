@@ -1065,11 +1065,14 @@ jobs:
       - name: Keep only libclang from the LLVM install
         # install-llvm-action exports DYLD_LIBRARY_PATH=.../llvm/lib:undefined, which shadows
         # system libc++/libunwind and crashes Dart's LaunchServices init on macOS 26.
+        # The LLVM tarball's libclang also has no macOS SDK sysroot, so bindgen needs -isysroot.
         if: ${{ matrix.job.arch == 'x86_64' }}
         run: |
+          SDK="$(xcrun --show-sdk-path)"
           echo "DYLD_LIBRARY_PATH=" >> "$GITHUB_ENV"
           echo "LD_LIBRARY_PATH=" >> "$GITHUB_ENV"
           echo "LIBCLANG_PATH=${LLVM_PATH}/lib" >> "$GITHUB_ENV"
+          echo "BINDGEN_EXTRA_CLANG_ARGS=-isysroot $SDK -I$SDK/usr/include" >> "$GITHUB_ENV"
 
       - name: Install build runtime
         env:
