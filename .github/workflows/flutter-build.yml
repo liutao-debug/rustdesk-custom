@@ -1056,10 +1056,20 @@ jobs:
       - name: Install LLVM and Clang
         # Intel runner: GitHub-hosted LLVM tarball instead of brew (brew hangs on macos-26-intel).
         # 15.0.6 has no darwin-x64 prebuilt; 15.0.7 is the closest available.
+        id: llvm
         if: ${{ matrix.job.arch == 'x86_64' }}
         uses: KyleMayes/install-llvm-action@ebc0426251bc40c7cd31162802432c68818ab8f0 # v2.0.9
         with:
           version: "15.0.7"
+
+      - name: Keep only libclang from the LLVM install
+        # install-llvm-action exports DYLD_LIBRARY_PATH=.../llvm/lib:undefined, which shadows
+        # system libc++/libunwind and crashes Dart's LaunchServices init on macOS 26.
+        if: ${{ matrix.job.arch == 'x86_64' }}
+        run: |
+          echo "DYLD_LIBRARY_PATH=" >> "$GITHUB_ENV"
+          echo "LD_LIBRARY_PATH=" >> "$GITHUB_ENV"
+          echo "LIBCLANG_PATH=${LLVM_PATH}/lib" >> "$GITHUB_ENV"
 
       - name: Install build runtime
         env:
